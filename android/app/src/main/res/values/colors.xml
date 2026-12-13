@@ -1,0 +1,17 @@
+<resources>
+    <color name="accent">#C5F580</color>
+    <color name="accent_deep">#72B84D</color>
+    <color name="action_text">#15220F</color>
+    <color name="card_border">#29372D</color>
+    <color name="card_background">#151E18</color>
+    <color name="icon_background">#0B100D</color>
+    <color name="ready">#BDF278</color>
+    <color name="ready_surface">#26391F</color>
+    <color name="ripple">#66FFFFFF</color>
+    <color name="screen_background">#0B100D</color>
+    <color name="text_muted">#738077</color>
+    <color name="text_primary">#F1F4EE</color>
+    <color name="text_secondary">#9BA89D</color>
+    <color name="waiting">#F0BF72</color>
+    <color name="waiting_surface">#352B1D</color>
+</resources>

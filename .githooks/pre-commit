@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+repo_root="$(git rev-parse --show-toplevel)"
+
+if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] \
+        && [ -n "${LOCALAPPDATA:-}" ] && command -v cygpath >/dev/null 2>&1; then
+    sdk_dir="$(cygpath -u "$LOCALAPPDATA")/Android/Sdk"
+    if [ -d "$sdk_dir" ]; then
+        export ANDROID_HOME="$(cygpath -w "$sdk_dir")"
+    fi
+fi
+
+"$repo_root/android/gradlew" -p "$repo_root/android" test

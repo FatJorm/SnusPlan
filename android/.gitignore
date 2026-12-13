@@ -1,0 +1,44 @@
+# .gitignore for Android Studio
+
+# Gradle files
+.gradle
+build/
+*.apk
+*.aar
+*.ap_
+
+# Local configuration file
+local.properties
+
+# Log/OS Files
+*.log
+.DS_Store
+
+# Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IntelliJ
+out/
+.idea_modules/
+
+# Android Studio specific
+.externalNativeBuild/
+.cxx/
+
+# Miscellaneous
+*.bak
+*~
+.swp
+.swo
+
+# Project files
+.vscode/

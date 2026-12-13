@@ -1,1 +1,6 @@
 *.pkl
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Snus Stopper</string>
+    <string name="countdown_ready">You are right on schedule</string>
+    <string name="countdown_waiting">In %1$02d h %2$02d min</string>
+    <string name="daily_target">DAILY TARGET</string>
+    <string name="daily_target_description">%1$d doses per day</string>
+    <string name="decrease">-</string>
+    <string name="decrease_dose">Decrease daily dose</string>
+    <string name="dose_value">%1$d</string>
+    <string name="doses_per_day">doses / day</string>
+    <string name="footer_note">Small steps. Steady progress.</string>
+    <string name="increase">+</string>
+    <string name="increase_dose">Increase daily dose</string>
+    <string name="invalid_saved_schedule">Saved schedule was invalid and has been reset.</string>
+    <string name="logo_letter">S</string>
+    <string name="new_day">Start a new day</string>
+    <string name="next_dose">%1$s</string>
+    <string name="next_dose_heading">NEXT DOSE</string>
+    <string name="snus">SNUS</string>
+    <string name="wait">WAIT</string>
+    <string name="ready_description">Ready to log your next dose</string>
+    <string name="status_ready">READY WHEN YOU ARE</string>
+    <string name="status_waiting">WAITING FOR NEXT DOSE</string>
+    <string name="tagline">A calmer daily rhythm</string>
+    <string name="today">TODAY</string>
+    <string name="waiting_description">Your next dose is scheduled for %1$s</string>
+</resources>
