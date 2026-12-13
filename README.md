@@ -19,5 +19,11 @@ The repository includes a pre-commit hook that runs the Android unit tests. Enab
 - The SNUS button is enabled when the next dose is due.
 - Dose and next-dose time are saved using Android `SharedPreferences`.
 - **New Day** makes the schedule immediately ready.
+- After logging a dose, the app schedules a notification for the next dose, even when the app is closed. **New Day** cancels the pending reminder. Reminders are restored after a reboot; if the dose became due while the device was off, the reminder is sent after restart.
+- Allow notifications when prompted. On Android 12 and later, allow alarms and reminders for precise delivery; otherwise Android may delay the notification. The app shows a settings button when either permission needs attention.
+
+## Garmin watch notifications
+
+The dose reminder is a regular Android notification and can be forwarded to a paired Garmin watch by Garmin Connect. Allow Snus Stopper notifications on the phone, grant Garmin Connect notification access, and enable Snus Stopper in Garmin Connect's app notification settings. Make sure smart notifications are enabled on the watch and it is connected to the phone. Menu names and notification behavior can vary by watch and Garmin Connect version; modes such as Do Not Disturb may suppress alerts.
 
 The project targets Android 15 (API 35) and runs on Pixel 10a devices, with Android 8.0 (API 26) as its minimum supported version.

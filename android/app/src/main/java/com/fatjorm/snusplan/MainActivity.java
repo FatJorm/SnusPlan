@@ -1,13 +1,19 @@
 package com.fatjorm.snusplan;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Insets;
 import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
@@ -24,6 +30,10 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private static final String TAG = "SnusStopper";
     private static final int DEFAULT_DOSE = 5;
+    private static final int REQUEST_NOTIFICATIONS = 1;
+    private static final String REMINDER_PREFERENCES = "reminders";
+    private static final String KEY_NOTIFICATION_REQUESTED = "notificationRequested";
+    private static final String KEY_EXACT_PROMPT_SHOWN = "exactPromptShown";
     private static final DateTimeFormatter TIME_FORMATTER =
             DateTimeFormatter.ofPattern("EEE, MMM d  h:mm a", Locale.getDefault())
                     .withZone(ZoneId.systemDefault());
@@ -40,8 +50,10 @@ public final class MainActivity extends Activity {
 
     private SnuffSchedule schedule;
     private ScheduleRepository repository;
+    private ReminderScheduler reminders;
     private Button snusButton;
     private Button decreaseButton;
+    private Button reminderSettingsButton;
     private TextView doseLabel;
     private TextView nextDoseLabel;
     private TextView countdownLabel;
@@ -55,6 +67,8 @@ public final class MainActivity extends Activity {
 
         repository = new ScheduleRepository(
                 getSharedPreferences("schedule", MODE_PRIVATE));
+        reminders = new ReminderScheduler(this);
+        reminders.createChannel();
         loadSchedule();
         bindViews();
         applySystemInsets();
@@ -64,6 +78,8 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        reminders.schedule(schedule, clock);
+        updateReminderSettings();
         handler.removeCallbacks(refreshUi);
         handler.post(refreshUi);
     }
@@ -91,6 +107,7 @@ public final class MainActivity extends Activity {
         Button increaseButton = findViewById(R.id.increase_button);
         decreaseButton = findViewById(R.id.decrease_button);
         Button newDayButton = findViewById(R.id.new_day_button);
+        reminderSettingsButton = findViewById(R.id.reminder_settings_button);
         doseLabel = findViewById(R.id.dose_label);
         nextDoseLabel = findViewById(R.id.next_dose_label);
         countdownLabel = findViewById(R.id.countdown_label);
@@ -101,11 +118,14 @@ public final class MainActivity extends Activity {
         snusButton.setOnClickListener(view -> {
             schedule.scheduleNext(clock);
             saveAndRefresh();
+            requestReminderAccess();
         });
         newDayButton.setOnClickListener(view -> {
             schedule.startNewDay(clock);
+            reminders.clearPending();
             saveAndRefresh();
         });
+        reminderSettingsButton.setOnClickListener(view -> openReminderSettings());
     }
 
     private void applySystemInsets() {
@@ -137,7 +157,94 @@ public final class MainActivity extends Activity {
 
     private void saveAndRefresh() {
         repository.saveSchedule(schedule);
+        reminders.clearNotification();
+        reminders.schedule(schedule, clock);
         updateUi();
+    }
+
+    private void updateReminderSettings() {
+        if (!reminders.notificationsEnabled()) {
+            reminderSettingsButton.setText(R.string.enable_notifications);
+            reminderSettingsButton.setVisibility(View.VISIBLE);
+        } else if (!reminders.exactAlarmsAllowed()) {
+            reminderSettingsButton.setText(R.string.enable_precise_reminders);
+            reminderSettingsButton.setVisibility(View.VISIBLE);
+        } else {
+            reminderSettingsButton.setVisibility(View.GONE);
+        }
+    }
+
+    private void requestReminderAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (!getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE)
+                    .getBoolean(KEY_NOTIFICATION_REQUESTED, false)) {
+                getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE).edit()
+                        .putBoolean(KEY_NOTIFICATION_REQUESTED, true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        REQUEST_NOTIFICATIONS);
+            }
+        } else {
+            maybePromptForExactAlarms();
+        }
+        updateReminderSettings();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            updateReminderSettings();
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                maybePromptForExactAlarms();
+            }
+        }
+    }
+
+    private void maybePromptForExactAlarms() {
+        if (reminders.notificationsEnabled() && !reminders.exactAlarmsAllowed()
+                && !getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE)
+                        .getBoolean(KEY_EXACT_PROMPT_SHOWN, false)) {
+            getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_EXACT_PROMPT_SHOWN, true).apply();
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.exact_alarm_title)
+                    .setMessage(R.string.exact_alarm_message)
+                    .setPositiveButton(R.string.open_settings,
+                            (dialog, which) -> openExactAlarmSettings())
+                    .setNegativeButton(R.string.not_now, null)
+                    .show();
+        }
+    }
+
+    private void openReminderSettings() {
+        if (reminders.notificationsEnabled()) {
+            openExactAlarmSettings();
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED
+                && (!getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE)
+                        .getBoolean(KEY_NOTIFICATION_REQUESTED, false)
+                        || shouldShowRequestPermissionRationale(
+                                Manifest.permission.POST_NOTIFICATIONS))) {
+            getSharedPreferences(REMINDER_PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_NOTIFICATION_REQUESTED, true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_NOTIFICATIONS);
+        } else {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(intent);
+        }
+    }
+
+    private void openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:" + getPackageName())));
+        }
     }
 
     private void updateUi() {
