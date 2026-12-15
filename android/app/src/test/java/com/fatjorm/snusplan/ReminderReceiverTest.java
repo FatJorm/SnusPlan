@@ -37,6 +37,15 @@ public class ReminderReceiverTest {
         assertFalse(ReminderReceiver.shouldNotify(schedule, -1, clockAt(DUE)));
     }
 
+    @Test
+    public void logDoseActionOnlyAcceptsTheCurrentDueReminder() {
+        SnuffSchedule schedule = new SnuffSchedule(5, DUE);
+
+        assertTrue(ReminderReceiver.shouldLogDose(schedule, DUE.toEpochMilli(), clockAt(DUE)));
+        assertFalse(ReminderReceiver.shouldLogDose(
+                schedule, DUE.minusSeconds(1).toEpochMilli(), clockAt(DUE)));
+    }
+
     private Clock clockAt(Instant instant) {
         return Clock.fixed(instant, ZoneOffset.UTC);
     }
